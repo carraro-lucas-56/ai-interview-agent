@@ -25,4 +25,4 @@ for i, avaliador in enumerate(avaliadores):
         print(f"feedback: {avaliacao.feedback}")
         print()
 
-    break
+

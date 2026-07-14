@@ -41,4 +41,3 @@ class AvaliadorCurriculo():
         "descricao_vaga": self.texto_descricao_vaga,
         "curriculo": texto_curriculo
     })
-
