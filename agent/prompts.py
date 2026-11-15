@@ -32,7 +32,7 @@ CHATBOT_HUMAN_PROMPT="""
 
     {historico_conversa}
 
-    Sua tarefa é decidir se vale a pena fazer **uma única pergunta complementar** sobre a última resposta do candidato.
+    Sua tarefa é decidir se vale a pena fazer **uma única pergunta complementar** sobre a ÚLTIMA resposta do candidato.
 
     Siga estas regras:
 

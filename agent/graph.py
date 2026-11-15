@@ -1,13 +1,14 @@
 from typing import TypedDict
 from pydantic import BaseModel
-from functools import reduce
-import operator
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph, END
 
-from prompts import *
+from prompts import (CHATBOT_HUMAN_PROMPT,
+                     CHATBOT_SYSTEM_PROMPT,
+                     INTERVIEW_EVALUATOR_HUMAN_PROMPT,
+                     INTERVIEW_EVALUATOR_SYSTEM_PROMPT)
 from utils import PERGUNTAS_ENTREVISTA
 
 class Avalicao(BaseModel):
@@ -26,6 +27,7 @@ class State(TypedDict):
     avalicao: Avalicao 
 
 class InterviewAgent: 
+
     def __init__(self, modelo):
         self.graph = StateGraph(State)
 
@@ -37,6 +39,7 @@ class InterviewAgent:
         self.graph.add_node("coleta_resposta", self.coleta_resposta)
         self.graph.add_node("analisa_resposta", self.chama_modelo)
         self.graph.add_node("avalia_entrevista", self.avalia_entrevista)
+        
         self.graph.set_entry_point("escolhe_pergunta")
 
         #
@@ -85,6 +88,7 @@ class InterviewAgent:
         """
         Este nó apenas seleciona a próxima pergunta base.
         """
+        
         return {"perguntas_base": state["perguntas_base"][1:], 
                 "pergunta_atual": state["perguntas_base"][0],
                 "num_perguntas_modelo": 0}
@@ -123,6 +127,7 @@ class InterviewAgent:
         Se não houver mais perguntas, encaminha o fluxo para a avaliação da entrevista.
         """
 
+        # Caso em que o modelo não sugeriu mais perguntas
         if state["pergunta_atual"].strip() == "VAZIO":
             return "escolhe_pergunta" if len(state["perguntas_base"]) > 0 else "avalia_entrevista"
 
@@ -138,23 +143,23 @@ class InterviewAgent:
             for par in state["historico_conversa"]
         ])
         
-        avalicao = self.eval_chain.invoke({"historico_conversa": historico_str})
+        avaliacao = self.eval_chain.invoke({"historico_conversa": historico_str})
 
         print(40*"-"+"AVALIACAO"+40*"-")
-        print(avalicao.nota)
-        print(avalicao.feedback)
+        print(avaliacao.nota)
+        print(avaliacao.feedback)
 
-        return {"avalicao": self.eval_chain.invoke({"historico_conversa": historico_str})}
+        return {"avalicao": avaliacao}
 
 if __name__ == "__main__":
-    from langchain_ollama import ChatOllama
+    # from langchain_ollama import ChatOllama
     from langchain_openai import ChatOpenAI
     from dotenv import load_dotenv
 
     load_dotenv()
 
     # modelo = ChatOllama(
-    # model="gemma3:4b",
+    # model="gemma3:4b",c
     # temperature=0.2)
     
     modelo = ChatOpenAI(

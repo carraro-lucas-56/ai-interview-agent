@@ -6,8 +6,7 @@ from PIL import Image
 
 def load(path : str) -> str:
     """
-    Função para extrair o texto de um arquivo pdf,
-    
+    Função para extrair o texto de um arquivo pdf
     """
     
     reader = PdfReader(path)
@@ -72,13 +71,3 @@ PERGUNTAS_ENTREVISTA=[
 # """
 
 
-if __name__ == "__main__":
-    ls = [("lucas \n addsf \n", "\n carraro"), ("thais","carraro")]
-    ls = [('\n    Escolha um projeto complexo ou marcante em que você escreveu código — pode ser da faculdade, pessoal ou de \n    trabalho. O que o projeto fazia, quais tecnologias você usou e por que fez as escolhas que fez? Precisou superar \n    algum desafio ou dificuldade? Quais? E como você garantiu a qualidade técnica?\n', 'Um dos projetos mais marcantes que trabalhei foi um sistema de monitoramento de logística em tempo real para uma transportadora. O objetivo era rastrear frotas, prever atrasos usando dados de tráfego e recalcular rotas automaticamente.Tecnologias: Usamos Node.js com TypeScript no backend pela agilidade de I/O, Apache Kafka para processar o fluxo massivo de coordenadas dos caminhões e PostgreSQL com a extensão PostGIS para os cálculos geográficos.Desafios: O maior problema foi o gargalo no banco de dados. No começo, salvar cada atualização de GPS individualmente derrubava o servidor. Superamos isso implementando um cache com Redis para reter as posições em memória e fazer gravações em lote (bulk insert) no banco a cada 10 segundos. Também lidamos com "pontos cegos" de sinal de celular, criando um mecanismo no app dos motoristas para acumular os dados offline e sincronizar depois sem duplicar as rotas.Qualidade: Garantimos a robustez com testes unitários cobrindo os algoritmos de rotas, monitoramento de latência com o Prometheus e pipelines de CI/CD que bloqueavam códigos fora do padrão do SonarQube')]
-
-    str_final = ("\n".join(
-        "\n".join(par)
-        for par in ls
-    ))
-
-    print(str_final)
