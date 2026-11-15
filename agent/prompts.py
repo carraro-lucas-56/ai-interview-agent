@@ -1,5 +1,5 @@
 #
-# Prompts para avalicação de currículos
+# Prompts for resume evaluation
 #
 
 SYSTEM_HR_PROMPT="""
@@ -12,14 +12,14 @@ SYSTEM_HR_PROMPT="""
     
 HUMAM_HR_PROMPT="""
     Com base nesta vaga: \n
-        {descricao_vaga} \n\n
+        {job_description} \n\n
 
     Avalie o seguinte candidato: \n
-        {curriculo} 
+        {resume} 
 """
 
 #
-# Prompts para formular novas perguntas ao usuario caso necessário.
+# Prompts for asking the user new questions if needed.
 #
 
 CHATBOT_SYSTEM_PROMPT="""
@@ -30,7 +30,7 @@ CHATBOT_SYSTEM_PROMPT="""
 CHATBOT_HUMAN_PROMPT="""
     Abaixo está o histórico da entrevista até o momento.
 
-    {historico_conversa}
+    {conversation_history}
 
     Sua tarefa é decidir se vale a pena fazer **uma única pergunta complementar** sobre a ÚLTIMA resposta do candidato.
 
@@ -58,7 +58,7 @@ CHATBOT_HUMAN_PROMPT="""
 """
 
 #
-# Prompts para fazer a avaliação final sober a entrevista do usuario.
+# Prompts for the final evaluation of the user's interview.
 #
 
 INTERVIEW_EVALUATOR_SYSTEM_PROMPT="""
@@ -69,5 +69,5 @@ INTERVIEW_EVALUATOR_SYSTEM_PROMPT="""
 """
 
 INTERVIEW_EVALUATOR_HUMAN_PROMPT="""
-    Avalie a seguinte entrevista: \n\n {historico_conversa}
+    Avalie a seguinte entrevista: \n\n {conversation_history}
 """

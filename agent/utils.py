@@ -6,33 +6,33 @@ from PIL import Image
 
 def load(path : str) -> str:
     """
-    Função para extrair o texto de um arquivo pdf
+    Function to extract the text from a pdf file
     """
     
     reader = PdfReader(path)
-    texto_extraido = []
+    extracted_text = []
     
     for page in reader.pages:
         
-        texto_extraido.extend(page.extract_text())
+        extracted_text.extend(page.extract_text())
 
         for image_file_object in page.images:
 
             with tempfile.NamedTemporaryFile(mode="wb", delete=True) as temp_file:
                 temp_file.write(image_file_object.data)
                 
-                imagem = Image.open(temp_file.name)
+                image = Image.open(temp_file.name)
 
-                texto_extraido.extend(pytesseract.image_to_string(imagem, lang="por+eng"))
+                extracted_text.extend(pytesseract.image_to_string(image, lang="por+eng"))
 
-    return "".join(texto_extraido)
+    return "".join(extracted_text)
 
 
 #
-# Perguntas base para realizar as entrevistas
+# Base questions for conducting the interviews
 #
 
-PERGUNTAS_ENTREVISTA=[
+INTERVIEW_QUESTIONS=[
 """
     Escolha um projeto complexo ou marcante em que você escreveu código — pode ser da faculdade, pessoal ou de 
     trabalho. O que o projeto fazia, quais tecnologias você usou e por que fez as escolhas que fez? Precisou superar 

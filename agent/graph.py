@@ -9,57 +9,57 @@ from prompts import (CHATBOT_HUMAN_PROMPT,
                      CHATBOT_SYSTEM_PROMPT,
                      INTERVIEW_EVALUATOR_HUMAN_PROMPT,
                      INTERVIEW_EVALUATOR_SYSTEM_PROMPT)
-from utils import PERGUNTAS_ENTREVISTA
+from utils import INTERVIEW_QUESTIONS
 
-class Avalicao(BaseModel):
-    nota: int
+class Evaluation(BaseModel):
+    score: int
     feedback: str
 
 class State(TypedDict):
-    perguntas_base: list[str] 
-    pergunta_atual: str 
-    historico_conversa: list[tuple[str,str]]
+    base_questions: list[str] 
+    current_question: str 
+    conversation_history: list[tuple[str,str]]
 
-    # Quantidade de perguntas consecutivas feitas pelo modelo,
-    # necessário para não deixar a entrevista longa demais.
-    num_perguntas_modelo: int 
+    # Number of consecutive questions asked by the model,
+    # needed to keep the interview from getting too long.
+    num_model_questions: int 
 
-    avalicao: Avalicao 
+    evaluation: Evaluation 
 
 class InterviewAgent: 
 
-    def __init__(self, modelo):
+    def __init__(self, model):
         self.graph = StateGraph(State)
 
         #
-        # ---------- NÓS ---------- 
+        # ---------- NODES ---------- 
         #  
 
-        self.graph.add_node("escolhe_pergunta", self.escolhe_pergunta)
-        self.graph.add_node("coleta_resposta", self.coleta_resposta)
-        self.graph.add_node("analisa_resposta", self.chama_modelo)
-        self.graph.add_node("avalia_entrevista", self.avalia_entrevista)
+        self.graph.add_node("select_question", self.select_question)
+        self.graph.add_node("collect_answer", self.collect_answer)
+        self.graph.add_node("analyze_answer", self.call_model)
+        self.graph.add_node("evaluate_interview", self.evaluate_interview)
         
-        self.graph.set_entry_point("escolhe_pergunta")
+        self.graph.set_entry_point("select_question")
 
         #
-        # ---------- ARESTAS ----------
+        # ---------- EDGES ----------
         #
 
-        self.graph.add_edge("escolhe_pergunta", "coleta_resposta")
+        self.graph.add_edge("select_question", "collect_answer")
 
-        # Volta para o nó de perguntas base caso o modelo ja tenha
-        # atingido o número máximo de perguntas
-        self.graph.add_conditional_edges("coleta_resposta",
-                                         lambda s: (s["num_perguntas_modelo"] == 2 and 
-                                                    len(s["perguntas_base"]) > 0),
-                                         path_map={True:"escolhe_pergunta", 
-                                                   False:"analisa_resposta"})
+        # Go back to the base questions node if the model has already
+        # reached the maximum number of questions
+        self.graph.add_conditional_edges("collect_answer",
+                                         lambda s: (s["num_model_questions"] == 2 and 
+                                                    len(s["base_questions"]) > 0),
+                                         path_map={True:"select_question", 
+                                                   False:"analyze_answer"})
         
-        self.graph.add_conditional_edges("analisa_resposta", 
-                                         self.avalia_continuidade_entrevista,)
+        self.graph.add_conditional_edges("analyze_answer", 
+                                         self.assess_interview_continuation,)
         
-        self.graph.add_edge("avalia_entrevista", END)
+        self.graph.add_edge("evaluate_interview", END)
 
         self.graph = self.graph.compile()
 
@@ -81,75 +81,75 @@ class InterviewAgent:
         # ---------- CHAINS ----------
         #
 
-        self.chat_chain = chat_system_prompt | modelo | StrOutputParser()
-        self.eval_chain = evaluator_prompt | modelo.with_structured_output(Avalicao) 
+        self.chat_chain = chat_system_prompt | model | StrOutputParser()
+        self.eval_chain = evaluator_prompt | model.with_structured_output(Evaluation) 
 
-    def escolhe_pergunta(self, state: State):
+    def select_question(self, state: State):
         """
-        Este nó apenas seleciona a próxima pergunta base.
+        This node only selects the next base question.
         """
         
-        return {"perguntas_base": state["perguntas_base"][1:], 
-                "pergunta_atual": state["perguntas_base"][0],
-                "num_perguntas_modelo": 0}
+        return {"base_questions": state["base_questions"][1:], 
+                "current_question": state["base_questions"][0],
+                "num_model_questions": 0}
  
-    def coleta_resposta(self, state):
+    def collect_answer(self, state):
         """
-        Coleta a resposta do usuario e atualiza o histórico da conversa.
+        Collects the user's answer and updates the conversation history.
         """
 
-        print(40*"-"+"PERGUNTA ATUAL"+40*"-")
-        print(state["pergunta_atual"])
+        print(40*"-"+"CURRENT QUESTION"+40*"-")
+        print(state["current_question"])
 
-        resposta = input("Resposta: ")
+        answer = input("Answer: ")
         print()
 
-        return {"historico_conversa": state["historico_conversa"] + [(state["pergunta_atual"],resposta)]}
+        return {"conversation_history": state["conversation_history"] + [(state["current_question"],answer)]}
 
-    def chama_modelo(self, state: State):
+    def call_model(self, state: State):
         """
-        Chama o LLM para analisar a o historico e talvez fazer perguntas  
-        adicionais antes de passar para a próxima pergunta base.
+        Calls the LLM to analyze the history and possibly ask additional  
+        questions before moving on to the next base question.
         """
 
-        historico_str = "\n".join(
-            "\n".join(par)
-            for par in state["historico_conversa"]
+        history_str = "\n".join(
+            "\n".join(pair)
+            for pair in state["conversation_history"]
         )
 
-        pergunta_modelo = self.chat_chain.invoke({"historico_conversa": historico_str})
+        model_question = self.chat_chain.invoke({"conversation_history": history_str})
          
-        return {"pergunta_atual": pergunta_modelo,
-                "num_perguntas_modelo": state["num_perguntas_modelo"]+1}
+        return {"current_question": model_question,
+                "num_model_questions": state["num_model_questions"]+1}
 
-    def avalia_continuidade_entrevista(self, state: State):
+    def assess_interview_continuation(self, state: State):
         """
-        Se não houver mais perguntas, encaminha o fluxo para a avaliação da entrevista.
+        If there are no more questions, routes the flow to the interview evaluation.
         """
 
-        # Caso em que o modelo não sugeriu mais perguntas
-        if state["pergunta_atual"].strip() == "VAZIO":
-            return "escolhe_pergunta" if len(state["perguntas_base"]) > 0 else "avalia_entrevista"
+        # Case where the model did not suggest any more questions
+        if state["current_question"].strip() == "VAZIO":
+            return "select_question" if len(state["base_questions"]) > 0 else "evaluate_interview"
 
-        return "coleta_resposta"
+        return "collect_answer"
 
-    def avalia_entrevista(self, state):
+    def evaluate_interview(self, state):
         """
-        Manda o historico completo da entrevista do usuário para o modelo
-        fazer a avalição e gerar os feedbacks.
+        Sends the user's complete interview history to the model
+        to perform the evaluation and generate the feedback.
         """
-        historico_str = "\n".join([
-            "\n".join(par)
-            for par in state["historico_conversa"]
+        history_str = "\n".join([
+            "\n".join(pair)
+            for pair in state["conversation_history"]
         ])
         
-        avaliacao = self.eval_chain.invoke({"historico_conversa": historico_str})
+        evaluation = self.eval_chain.invoke({"conversation_history": history_str})
 
-        print(40*"-"+"AVALIACAO"+40*"-")
-        print(avaliacao.nota)
-        print(avaliacao.feedback)
+        print(40*"-"+"EVALUATION"+40*"-")
+        print(evaluation.score)
+        print(evaluation.feedback)
 
-        return {"avalicao": avaliacao}
+        return {"evaluation": evaluation}
 
 if __name__ == "__main__":
     # from langchain_ollama import ChatOllama
@@ -158,21 +158,21 @@ if __name__ == "__main__":
 
     load_dotenv()
 
-    # modelo = ChatOllama(
+    # model = ChatOllama(
     # model="gemma3:4b",c
     # temperature=0.2)
     
-    modelo = ChatOpenAI(
+    model = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.5)
 
     initial_state={
-        "perguntas_base":PERGUNTAS_ENTREVISTA,
-        "historico_conversa": [],
-        "num_perguntas_modelo":0
+        "base_questions":INTERVIEW_QUESTIONS,
+        "conversation_history": [],
+        "num_model_questions":0
     }
 
-    agent = InterviewAgent(modelo)
+    agent = InterviewAgent(model)
 
     agent.graph.invoke(initial_state)
 
