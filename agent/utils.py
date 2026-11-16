@@ -32,42 +32,38 @@ def load(path : str) -> str:
 # Base questions for conducting the interviews
 #
 
-INTERVIEW_QUESTIONS=[
-"""
-    Escolha um projeto complexo ou marcante em que você escreveu código — pode ser da faculdade, pessoal ou de 
-    trabalho. O que o projeto fazia, quais tecnologias você usou e por que fez as escolhas que fez? Precisou superar 
-    algum desafio ou dificuldade? Quais? E como você garantiu a qualidade técnica?
-""", 
-
-"""
-    Descreva um erro ou bug que você encontrou em um projeto e como foi sua investigação para resolver. O 
-    que você fez passo a passo para entender e corrigir o problema? Teve algo que aprendeu a partir disso?
-""",
-
-"""
-    Me conte sobre uma tecnologia, ferramenta ou conceito de programação que você aprendeu por conta 
-    própria — sem ser exigência de disciplina. Como aprendeu e o que fez com esse conhecimento?
-"""
+INTERVIEW_QUESTIONS = [
+    "Choose a complex or significant project where you wrote code —\n"
+    "it can be from college, a personal project, or work. What did\n"
+    "the project do, what technologies did you use, and why did you\n"
+    "make the choices you did? Did you have to overcome any\n"
+    "challenges or difficulties? Which ones? And how did you\n"
+    "ensure technical quality?",
+    
+    "Describe an error or bug you encountered in a project and how\n"
+    "you investigated it to resolve the issue. What did you do\n"
+    "step-by-step to understand and fix the problem? Was there\n"
+    "anything you learned from this experience?",
+    
+    "Tell me about a technology, tool, or programming concept that\n"
+    "you learned on your own — without it being a course requirement.\n"
+    "How did you learn it and what did you do with that knowledge?",
+    
+    "Cite a situation where you received difficult feedback — from a\n"
+    "professor, peer, leader, or a selection process. How did you\n"
+    "react and what changed after that?",
+    
+    "Describe a situation where you identified a problem in a project\n"
+    "and took the initiative to propose or implement a solution\n"
+    "without being asked. What happened?",
+    
+    "Have you ever come across a task or problem that seemed too big\n"
+    "or complex to solve? How did you organize your approach and\n"
+    "what did you do to move forward?",
+    
+    "Tell me about a group project that was challenging — due to\n"
+    "conflicts, difficult dynamics, or differences in technical\n"
+    "skills. What was your role and how did you contribute to\n"
+    "the result?"
 ]
-
-# """
-#     Cite uma situação em que você recebeu um feedback difícil — de um professor, colega, líder ou processo 
-#     seletivo. Como você reagiu e o que mudou depois disso?
-# """,
-
-# """
-#     Descreva uma situação em que você identificou um problema em um projeto e tomou a iniciativa de 
-#     propor ou implementar uma solução sem ser solicitado. O que aconteceu?
-# """,
-
-# """
-#     Você já se deparou com uma tarefa ou problema que parecia muito grande ou complexo para 
-#     resolver? Como organizou sua abordagem e o que fez para avançar?
-# """,
-
-# """
-#     Conte sobre um trabalho em grupo que foi desafiador — por conflitos, dinâmica difícil ou 
-#     diferença de nível técnico. Qual foi o seu papel e como contribuiu para o resultado
-# """
-
 

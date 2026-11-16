@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph, END
+from langgraph.checkpoint.memory import InMemorySaver
 
 from prompts import (CHATBOT_HUMAN_PROMPT,
                      CHATBOT_SYSTEM_PROMPT,
@@ -17,51 +18,71 @@ class Evaluation(BaseModel):
 
 class State(TypedDict):
     base_questions: list[str] 
-    current_question: str 
+    current_question: str | None 
+    current_answer: str | None 
     conversation_history: list[tuple[str,str]]
 
     # Number of consecutive questions asked by the model,
     # needed to keep the interview from getting too long.
     num_model_questions: int 
 
-    evaluation: Evaluation 
+    evaluation: Evaluation | None 
 
 class InterviewAgent: 
 
-    def __init__(self, model):
+    def __init__(self, model, questions: list[str], user: str):
         self.graph = StateGraph(State)
+        
+        self.config = {
+            "configurable": {
+                "thread_id": user
+            }
+        }
+        
+        self.initial_state = State(
+            base_questions=questions,
+            current_question=None,
+            current_answer=None,
+            conversation_history=[],
+            num_model_questions=0,
+            evaluation=None
+        )
 
         #
         # ---------- NODES ---------- 
         #  
 
+        self.graph.add_node("entry_node", self.entry_node)
         self.graph.add_node("select_question", self.select_question)
-        self.graph.add_node("collect_answer", self.collect_answer)
-        self.graph.add_node("analyze_answer", self.call_model)
+        self.graph.add_node("call_model", self.call_model)
         self.graph.add_node("evaluate_interview", self.evaluate_interview)
         
-        self.graph.set_entry_point("select_question")
+        self.graph.set_entry_point("entry_node")
 
         #
         # ---------- EDGES ----------
         #
 
-        self.graph.add_edge("select_question", "collect_answer")
-
-        # Go back to the base questions node if the model has already
-        # reached the maximum number of questions
-        self.graph.add_conditional_edges("collect_answer",
+        self.graph.add_conditional_edges("entry_node",
                                          lambda s: (s["num_model_questions"] == 2 and 
-                                                    len(s["base_questions"]) > 0),
+                                                    len(s["base_questions"]) > 0 or s["current_answer"] is None),
                                          path_map={True:"select_question", 
-                                                   False:"analyze_answer"})
-        
-        self.graph.add_conditional_edges("analyze_answer", 
+                                                   False:"call_model"})
+
+        self.graph.add_edge("select_question", END)
+
+        self.graph.add_conditional_edges("call_model", 
                                          self.assess_interview_continuation,)
         
         self.graph.add_edge("evaluate_interview", END)
 
-        self.graph = self.graph.compile()
+        # 
+        # ---------- GRAPH ----------
+        #
+
+        memory = InMemorySaver()
+
+        self.graph = self.graph.compile(checkpointer=memory)
 
         # 
         # ---------- PROMPTS ----------
@@ -84,6 +105,14 @@ class InterviewAgent:
         self.chat_chain = chat_system_prompt | model | StrOutputParser()
         self.eval_chain = evaluator_prompt | model.with_structured_output(Evaluation) 
 
+    def entry_node(self, state):
+        answer = state["current_answer"]
+
+        if answer is not None:
+            return {"conversation_history" : state["conversation_history"] + [(state["current_question"], answer)]}
+
+        return {}
+            
     def select_question(self, state: State):
         """
         This node only selects the next base question.
@@ -93,19 +122,6 @@ class InterviewAgent:
                 "current_question": state["base_questions"][0],
                 "num_model_questions": 0}
  
-    def collect_answer(self, state):
-        """
-        Collects the user's answer and updates the conversation history.
-        """
-
-        print(40*"-"+"CURRENT QUESTION"+40*"-")
-        print(state["current_question"])
-
-        answer = input("Answer: ")
-        print()
-
-        return {"conversation_history": state["conversation_history"] + [(state["current_question"],answer)]}
-
     def call_model(self, state: State):
         """
         Calls the LLM to analyze the history and possibly ask additional  
@@ -131,7 +147,7 @@ class InterviewAgent:
         if state["current_question"].strip() == "VAZIO":
             return "select_question" if len(state["base_questions"]) > 0 else "evaluate_interview"
 
-        return "collect_answer"
+        return END
 
     def evaluate_interview(self, state):
         """
@@ -145,11 +161,14 @@ class InterviewAgent:
         
         evaluation = self.eval_chain.invoke({"conversation_history": history_str})
 
-        print(40*"-"+"EVALUATION"+40*"-")
-        print(evaluation.score)
-        print(evaluation.feedback)
-
         return {"evaluation": evaluation}
+
+    def run_agent(self, user_answer: str | None = None):
+
+        if user_answer is None:
+            return self.graph.invoke(self.initial_state, config=self.config)
+            
+        return self.graph.invoke({"current_answer": user_answer}, config=self.config)
 
 if __name__ == "__main__":
     # from langchain_ollama import ChatOllama
@@ -161,18 +180,27 @@ if __name__ == "__main__":
     # model = ChatOllama(
     # model="gemma3:4b",c
     # temperature=0.2)
-    
+
     model = ChatOpenAI(
         model="gpt-4o-mini",
         temperature=0.5)
 
-    initial_state={
-        "base_questions":INTERVIEW_QUESTIONS,
-        "conversation_history": [],
-        "num_model_questions":0
-    }
+    agent = InterviewAgent(model, questions=INTERVIEW_QUESTIONS, user="user_123")
 
-    agent = InterviewAgent(model)
+    result = agent.run_agent()
 
-    agent.graph.invoke(initial_state)
+    while result.get("evaluation") is None:
+        print(50*'-'+'CURRENT QUESITON'+50*'-')
+        print()
+        print(result["current_question"]) 
+        print()
+
+        user_answer=input()
+
+        result = agent.run_agent(user_answer)
+
+    print(40*"-"+"EVALUATION"+40*"-")
+    print(result["evaluation"].score)
+    print(result["evaluation"].feedback)
+
 
