@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest
+
+# agent/utils.py imports these, so graph.py can't be imported without them.
+# They should probably live in requirements.txt.
+pytesseract
+pillow
