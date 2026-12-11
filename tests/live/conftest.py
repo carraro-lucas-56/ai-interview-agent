@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from graph import InterviewAgent
+from agent.graph import InterviewAgent
 from helpers import run_interview
 
 REPORT = Path(__file__).resolve().parents[2] / "test-reports" / "live_transcripts.txt"

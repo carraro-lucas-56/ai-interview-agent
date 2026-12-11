@@ -80,9 +80,14 @@ tests, image builds) and optional LangSmith tracing.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt -r requirements-dev.txt
+pip install -r agents/interview_agent/requirements.txt -r requirements-dev.txt
 cp .env.example .env            # then set OPENAI_API_KEY
-python agent/graph.py           # interactive interview in the terminal
+
+# interactive interview in the terminal
+cd agents/interview_agent && python -m agent.graph
+
+# or run the agent service (FastAPI on port 8000) with Docker Compose, from the repo root
+docker compose up --build
 ```
 
 ## How the agent was tested

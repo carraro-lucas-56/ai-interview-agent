@@ -5,7 +5,7 @@ follow-ups, and a list of base questions to use.
 """
 from dataclasses import dataclass
 
-from utils import INTERVIEW_QUESTIONS
+from agent.utils import INTERVIEW_QUESTIONS
 
 
 @dataclass(frozen=True)

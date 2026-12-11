@@ -1,7 +1,18 @@
--r requirements.txt
-pytest
+# Test suite (tests/). Versions match agents/interview_agent/requirements.txt.
+pytest==9.1.1
 
-# agent/utils.py imports these, so graph.py can't be imported without them.
-# They should probably live in requirements.txt.
-pytesseract
-pillow
+# Imported directly by the tests
+langchain-core==1.6.2
+langchain-openai==1.3.3
+langgraph==1.2.11
+pydantic==2.13.4
+python-dotenv==1.2.2
+
+# API tests (tests/test_api.py): fastapi.testclient needs httpx
+fastapi==0.163.1
+httpx==0.28.1
+
+# Imported by agent/utils.py, which is loaded when the tests import the agent
+pypdf==6.14.2
+pillow==12.3.0
+pytesseract==0.3.13

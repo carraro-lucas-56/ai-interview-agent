@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from langgraph.checkpoint.memory import InMemorySaver
 
-from graph import InterviewAgent
+from agent.graph import InterviewAgent
 from helpers import ScriptedChatModel
 
 ROOT = Path(__file__).resolve().parent.parent

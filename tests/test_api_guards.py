@@ -5,7 +5,6 @@ from helpers import always_vazio, get_state, run_interview
 
 QUESTIONS = ["Base question one?", "Base question two?"]
 
-
 def test_start_interview_rejects_empty_question_list(make_agent):
     """Run #1: IndexError in select_question."""
     agent, _ = make_agent(always_vazio)

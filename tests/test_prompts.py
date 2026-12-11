@@ -2,7 +2,7 @@
 import pytest
 from langchain_core.prompts import ChatPromptTemplate
 
-import prompts
+from agent import prompts
 
 PROMPT_PAIRS = {
     "follow-up": (prompts.CHATBOT_SYSTEM_PROMPT, prompts.CHATBOT_HUMAN_PROMPT),

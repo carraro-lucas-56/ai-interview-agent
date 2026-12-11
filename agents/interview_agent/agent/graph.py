@@ -1,40 +1,32 @@
-from typing import TypedDict
-from pydantic import BaseModel
-from enum import Enum
+import uuid
 
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langgraph.graph import StateGraph, END
 from langgraph.checkpoint.memory import InMemorySaver
 
-from prompts import (CHATBOT_HUMAN_PROMPT,
+from agent.prompts import (CHATBOT_HUMAN_PROMPT,
                      CHATBOT_SYSTEM_PROMPT,
                      INTERVIEW_EVALUATOR_HUMAN_PROMPT,
                      INTERVIEW_EVALUATOR_SYSTEM_PROMPT)
-from utils import INTERVIEW_QUESTIONS
+from agent.utils import INTERVIEW_QUESTIONS
+from agent.models import *
 
-class Evaluation(BaseModel):
-    score: int
-    feedback: str
+class EmptyQuestionListError(Exception):
+    pass
 
-class InterviewTurn(TypedDict):
-    question: str | None
-    answer: str | None
-    is_base_question: bool
+class EmptyAnswerError(Exception):
+    pass
 
-class State(TypedDict):
-    base_questions: list[str]
-    ongoing: bool 
-    current_question: str | None 
-    is_base_question: bool
-    current_answer: str | None 
-    conversation_history: list[InterviewTurn]
+class UnsafeAnswerError(Exception):
+    pass
 
-    # Number of consecutive questions asked by the model,
-    # needed to keep the interview from getting too long.
-    num_model_questions: int 
+class InterviewNotFoundError(Exception):
+    pass
 
-    evaluation: Evaluation | None 
+class InterviewAlreadyFinishedError(Exception):
+    pass
+
 
 class InterviewAgent: 
 
@@ -172,9 +164,9 @@ class InterviewAgent:
                 "ongoing": False,
                 "evaluation": evaluation}
 
-    def start_interview(self, thread_id: str, questions: list[str]) -> str:
+    def start_interview(self, thread_id: uuid.UUID, questions: list[str]) -> str:
         if not questions:
-            raise Exception("Question list cannot be empty")
+            raise EmptyQuestionListError("Question list cannot be empty")
         
         initial_state = State(
             base_questions=questions,
@@ -197,7 +189,7 @@ class InterviewAgent:
 
         return curr_state["current_question"]
 
-    def answer_user(self, thread_id: str, user_answer: str) -> str | Evaluation:
+    def answer_user(self, thread_id: uuid.UUID, user_answer: str) -> str | Evaluation:
         config = {
             "configurable": {
                 "thread_id": thread_id
@@ -205,18 +197,18 @@ class InterviewAgent:
         }
 
         if "</transcript>" in user_answer:
-            raise Exception("Unsafe answer")
+            raise UnsafeAnswerError("Unsafe answer")
 
         if user_answer.isspace() or user_answer == "":
-            raise Exception("Empty answer")
+            raise EmptyAnswerError("Empty answer")
 
         curr_state = self.graph.get_state(config=config)
 
         if not curr_state.values:
-            raise Exception(f"Interview thread '{thread_id}' was never started")        
+            raise InterviewNotFoundError(f"Interview thread '{thread_id}' was never started")        
 
         if not curr_state.values["ongoing"]:
-            raise Exception("Cannot provide input to a finished interview")
+            raise InterviewAlreadyFinishedError("Cannot provide input to a finished interview")
 
         curr_state = self.graph.invoke({"current_answer": user_answer}, config=config)
 

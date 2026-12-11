@@ -5,7 +5,8 @@ Each test's docstring names the bug it guards against (found in the manual mock-
 """
 import pytest
 
-from graph import Evaluation, InterviewAgent
+from agent.graph import InterviewAgent
+from agent.models import Evaluation
 from helpers import always_ask, always_vazio, get_state, run_interview
 
 QUESTIONS = ["Base question one?", "Base question two?", "Base question three?"]
